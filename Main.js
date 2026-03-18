@@ -1,31 +1,5 @@
 const { createApp } = Vue;
 
-// --- base de datos Dexie con codigo estudiantil---
-const db = new Dexie("db_USSS018724");
-
-// Definimos las tablas (agregando autores y libros)
-db.version(1).stores({
-    alumnos: "idAlumno, codigo, nombre, direccion, email, telefono, estado",
-    materias: "idMateria, codigo, nombre, uv, estado",
-    matriculas: "idMatricula, idAlumno, fecha, ciclo",
-    inscripciones: "idInscripcion, idAlumno, idMateria, fecha",
-    docentes: "idDocente, codigo, nombre, estado",
-    usuarios: "idUsuario, email, password, rol, estado",
-    autores: "idAutor, codigo, nombre, nacionalidad",
-    libros: "idLibro, idAutor, titulo, isbn, genero"
-});
-
-// Crear el SÚPER ADMINISTRADOR por defecto
-db.on('populate', async () => {
-    await db.usuarios.add({
-        idUsuario: 1,
-        email: 'jaime@admin.com',
-        password: '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9',
-        rol: 'superadmin',
-        estado: 'activo'
-    });
-});
-
 createApp({
     components: {
         dashboard, 
@@ -34,16 +8,17 @@ createApp({
         matriculas, busqueda_matriculas,
         inscripciones, busqueda_inscripciones,
         docentes, busqueda_docentes,
-        autores, busqueda_autores, // <-- NUEVOS
-        libros, busqueda_libros,   // <-- NUEVOS
+        autores, busqueda_autores,
+        libros, busqueda_libros,  
         login, panel_admin
     },
     data() {
         return {
-            estaAutenticado: false, 
-            usuarioActual: null,    
+            // ¡Pase VIP activado! Entras directo sin login.
+            estaAutenticado: true, 
+            usuarioActual: { email: 'jaime@admin.com', rol: 'superadmin' },    
             forms: {
-                dashboard: { mostrar: false }, 
+                dashboard: { mostrar: true }, // Muestra el inicio por defecto
                 alumnos: { mostrar: false },
                 busqueda_alumnos: { mostrar: false },
                 materias: { mostrar: false },
@@ -54,10 +29,10 @@ createApp({
                 busqueda_inscripciones: { mostrar: false },
                 docentes: { mostrar: false },
                 busqueda_docentes: { mostrar: false },
-                autores: { mostrar: false },             // <-- NUEVOS
-                busqueda_autores: { mostrar: false },    // <-- NUEVOS
-                libros: { mostrar: false },              // <-- NUEVOS
-                busqueda_libros: { mostrar: false },     // <-- NUEVOS
+                autores: { mostrar: false },             
+                busqueda_autores: { mostrar: false },    
+                libros: { mostrar: false },              
+                busqueda_libros: { mostrar: false },     
                 panel_admin: { mostrar: false }
             }
         }
