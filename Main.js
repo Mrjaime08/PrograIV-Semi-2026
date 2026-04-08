@@ -1,29 +1,5 @@
 const { createApp } = Vue;
 
-// 1. Configuración de la Base de Datos (Dexie)
-const db = new Dexie("db_sistema_academico_v4");
-
-// Definimos las tablas
-db.version(1).stores({
-    alumnos: "idAlumno, codigo, nombre, direccion, email, telefono, estado",
-    materias: "idMateria, codigo, nombre, uv, estado",
-    matriculas: "idMatricula, idAlumno, fecha, ciclo",
-    inscripciones: "idInscripcion, idAlumno, idMateria, fecha",
-    docentes: "idDocente, codigo, nombre, estado",
-    usuarios: "idUsuario, email, password, rol, estado" 
-});
-
-// Crear el SÚPER ADMINISTRADOR por defecto
-db.on('populate', async () => {
-    await db.usuarios.add({
-        idUsuario: 1,
-        email: 'jaime@admin.com',
-        password: '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', // Hash de 'admin123'
-        rol: 'superadmin',
-        estado: 'activo'
-    });
-});
-
 createApp({
     components: {
         dashboard, 
@@ -32,14 +8,17 @@ createApp({
         matriculas, busqueda_matriculas,
         inscripciones, busqueda_inscripciones,
         docentes, busqueda_docentes,
+        autores, busqueda_autores,
+        libros, busqueda_libros,  
         login, panel_admin
     },
     data() {
         return {
-            estaAutenticado: false, 
-            usuarioActual: null,    
+            // ¡Pase VIP activado! Entras directo sin login.
+            estaAutenticado: true, 
+            usuarioActual: { email: 'jaime@admin.com', rol: 'superadmin' },    
             forms: {
-                dashboard: { mostrar: false }, 
+                dashboard: { mostrar: true }, // Muestra el inicio por defecto
                 alumnos: { mostrar: false },
                 busqueda_alumnos: { mostrar: false },
                 materias: { mostrar: false },
@@ -50,6 +29,10 @@ createApp({
                 busqueda_inscripciones: { mostrar: false },
                 docentes: { mostrar: false },
                 busqueda_docentes: { mostrar: false },
+                autores: { mostrar: false },             
+                busqueda_autores: { mostrar: false },    
+                libros: { mostrar: false },              
+                busqueda_libros: { mostrar: false },     
                 panel_admin: { mostrar: false }
             }
         }
@@ -60,10 +43,7 @@ createApp({
             this.usuarioActual = usuario;
             this.abrirVentana('dashboard');
         },
-        
-        // NUEVA FUNCIÓN DE CERRAR SESIÓN CON CONFIRMACIÓN 
         async cerrarSesion() {
-            // 1. Preguntamos primero
             const result = await Swal.fire({
                 title: '¿Cerrar Sesión?',
                 text: '¿Estás seguro de que deseas salir del sistema?',
@@ -75,7 +55,6 @@ createApp({
                 cancelButtonText: 'Cancelar'
             });
 
-            // 2. Si el usuario confirma, cerramos la sesión
             if (result.isConfirmed) {
                 Swal.fire({
                     title: 'Sesión Cerrada',
@@ -87,13 +66,11 @@ createApp({
 
                 this.estaAutenticado = false;
                 this.usuarioActual = null;
-                // Ocultar todas las ventanas para que cuando vuelva a entrar esté limpio
                 Object.keys(this.forms).forEach(key => {
                     this.forms[key].mostrar = false;
                 });
             }
         },
-
         abrirVentana(ventana) {
             Object.keys(this.forms).forEach(key => {
                 this.forms[key].mostrar = false;

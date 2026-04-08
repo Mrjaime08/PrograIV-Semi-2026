@@ -5,7 +5,7 @@ const alumnos = {
             alumno: {
                 idAlumno: 0, codigo: '', nombre: '', direccion: '', municipio: '', 
                 departamento: '', email: '', telefono: '', fechaNac: '', sexo: 'Masculino', 
-                estado: 'Activo' // <-- Agregamos el estado por defecto
+                estado: 'Activo'
             },
             accion: 'nuevo',
             idAlumno: 0 
@@ -23,46 +23,42 @@ const alumnos = {
         },
         async guardarAlumno() {
             let datos = { ...this.alumno };
-            // GENERAMOS ID MANUALMENTE
-            datos.idAlumno = this.accion == 'modificar' ? this.idAlumno : new Date().getTime();
-
-            // Si es un alumno viejo que no tenía estado, se lo ponemos por seguridad
             if (!datos.estado) datos.estado = 'Activo';
 
             try {
                 if (this.accion === 'nuevo') {
-                    // Validación simple
-                    let n = await db.alumnos.where("codigo").equals(datos.codigo).count();
-                    if (n > 0) { 
-                        return Swal.fire('Error', 'El código ya existe: ' + datos.codigo, 'error'); 
+                    // 1. Validar si el código ya existe con SQLite
+                    let sqlCheck = `SELECT COUNT(*) as cuenta FROM alumnos WHERE codigo = ?`;
+                    let res = window.ejecutarSQL(sqlCheck, [datos.codigo]);
+                    
+                    if (res.length > 0 && res[0].cuenta > 0) {
+                        return Swal.fire('Error', 'El código ya existe: ' + datos.codigo, 'error');
                     }
+
+                    // 2. Insertar en SQLite
+                    let sqlInsert = `INSERT INTO alumnos (codigo, nombre, direccion, municipio, departamento, email, telefono, fechaNac, sexo, estado) 
+                                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+                    let parametros = [datos.codigo, datos.nombre, datos.direccion, datos.municipio, datos.departamento, datos.email, datos.telefono, datos.fechaNac, datos.sexo, datos.estado];
                     
-                    await db.alumnos.put(datos);
+                    window.ejecutarSQL(sqlInsert, parametros);
                     
-                    // Alerta de éxito con SweetAlert2
-                    Swal.fire({
-                        title: '¡Registrado!',
-                        text: 'Alumno registrado con éxito.',
-                        icon: 'success',
-                        timer: 1500,
-                        showConfirmButton: false
-                    });
+                    Swal.fire({ title: '¡Registrado!', text: 'Alumno registrado con éxito.', icon: 'success', timer: 1500, showConfirmButton: false });
                 } else {
-                    await db.alumnos.put(datos);
+                    // 3. Modificar en SQLite
+                    let sqlUpdate = `UPDATE alumnos SET nombre=?, direccion=?, municipio=?, departamento=?, email=?, telefono=?, fechaNac=?, sexo=?, estado=? WHERE codigo=?`;
+                    let parametros = [datos.nombre, datos.direccion, datos.municipio, datos.departamento, datos.email, datos.telefono, datos.fechaNac, datos.sexo, datos.estado, datos.codigo];
                     
-                    Swal.fire({
-                        title: '¡Actualizado!',
-                        text: 'Datos del alumno actualizados.',
-                        icon: 'success',
-                        timer: 1500,
-                        showConfirmButton: false
-                    });
+                    window.ejecutarSQL(sqlUpdate, parametros);
+                    
+                    Swal.fire({ title: '¡Actualizado!', text: 'Datos del alumno actualizados.', icon: 'success', timer: 1500, showConfirmButton: false });
                 }
+                
                 this.limpiarFormulario();
                 this.buscarAlumno(); 
+                
             } catch (error) {
                 console.error(error);
-                Swal.fire('Error', 'Ocurrió un problema: ' + error, 'error');
+                Swal.fire('Error', 'Ocurrió un problema guardando en la BD', 'error');
             }
         },
         limpiarFormulario() {
@@ -71,7 +67,7 @@ const alumnos = {
             this.alumno = {
                 idAlumno: 0, codigo: '', nombre: '', direccion: '', municipio: '', 
                 departamento: '', email: '', telefono: '', fechaNac: '', sexo: 'Masculino', 
-                estado: 'Activo' // <-- Mantenemos el estado al limpiar
+                estado: 'Activo'
             };
         }
     },
